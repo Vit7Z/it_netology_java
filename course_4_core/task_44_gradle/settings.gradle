@@ -1,0 +1,4 @@
+rootProject.name = 'task_44_gradle'
+include 'db'
+include 'api'
+include 'service'
