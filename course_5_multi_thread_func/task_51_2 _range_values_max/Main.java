@@ -1,21 +1,23 @@
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import java.util.concurrent.*;
 
 public class Main {
-
     public static void main(String[] args) throws InterruptedException, ExecutionException {
         String[] texts = new String[25];
         for (int i = 0; i < texts.length; i++) {
             texts[i] = generateText("aab", 30_000);
         }
 
+        List<Future<Integer>> futures = new ArrayList<>();
+        ExecutorService threadPool = Executors.newFixedThreadPool(25);
+        int maxValue = 0;
+
         long startTs = System.currentTimeMillis(); // start time
 
-        ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
-        List<Future<String>> futures = new ArrayList<>();
-
         for (String text : texts) {
-            futures.add(executor.submit(() -> {
+            Callable<Integer> max = () -> {
                 int maxSize = 0;
                 for (int i = 0; i < text.length(); i++) {
                     for (int j = 0; j < text.length(); j++) {
@@ -34,20 +36,22 @@ public class Main {
                         }
                     }
                 }
-                return text.substring(0, 100) + " -> " + maxSize;
-            }));
+                System.out.println(text.substring(0, 100) + " -> " + maxSize);
+                return maxSize;
+            };
+
+            Future<Integer> future = threadPool.submit(max);
+            futures.add(future);
         }
 
-        for (Future<String> f : futures) {
-            System.out.println(f.get());
+        for (Future<Integer> future : futures) {
+            maxValue = Math.max(maxValue, future.get());
         }
-
-        executor.shutdown();
-        executor.awaitTermination(1, TimeUnit.HOURS);
+        threadPool.shutdown();
 
         long endTs = System.currentTimeMillis(); // end time
-
         System.out.println("Time: " + (endTs - startTs) + "ms");
+        System.out.println("Max Value: " + maxValue);
     }
 
     public static String generateText(String letters, int length) {
